@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d11">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CameraLink">
+  <title>CameraLink Pi</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css?v=1.3.0">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">CANON FIELD CONTROL</div>
+        <h1>CameraLink</h1>
+      </div>
+      <button id="camera-status" class="status-pill disconnected" type="button" aria-label="Open system status">
+        <span class="status-dot"></span><span id="camera-status-text">Checking…</span>
+      </button>
+    </header>
+
+    <div id="action-banner" class="action-banner" role="status" aria-live="polite">
+      <span class="action-indicator"></span><span id="action-banner-text">Ready</span>
+    </div>
+
+    <main id="main-content">
+      <section class="view active" data-view="camera" aria-labelledby="camera-title">
+        <div class="section-heading">
+          <div><div class="eyebrow">REMOTE SHOOTING</div><h2 id="camera-title">Camera</h2></div>
+          <button class="button ghost compact" id="refresh-controls" type="button">Refresh</button>
+        </div>
+
+        <article class="card">
+          <div class="card-heading"><h3>Keep Awake</h3><span id="awake-time" class="mono timer-readout">Off</span></div>
+          <form id="awake-form" class="timer-controls">
+            <label class="field"><span>Minutes</span><input type="number" id="awake-minutes" min="1" max="720" required value="30"></label>
+            <button class="button secondary" type="submit" id="awake-start">Start</button>
+            <button class="button ghost" type="button" id="awake-stop">Cancel</button>
+          </form>
+          <p class="microcopy" id="awake-note">The Pi keeps the camera awake even if you close this page.</p>
+        </article>
+        <article class="card live-card">
+          <div class="card-heading">
+            <div>
+              <h3>Live View</h3>
+              <p id="live-caption">Off — camera remains free for normal use.</p>
+            </div>
+            <button id="live-toggle" class="button secondary compact" type="button">Start</button>
+          </div>
+          <div class="live-frame-wrap">
+            <img id="live-frame" alt="Camera Live View" hidden>
+            <div id="live-placeholder" class="live-placeholder">
+              <div class="viewfinder-icon" aria-hidden="true"></div>
+              <strong>Live View is off</strong>
+              <span>This is a continuous USB preview stream. It does not take or save photos.</span>
+            </div>
+            <div class="live-badge" id="live-badge" hidden>LIVE</div>
+          </div>
+          <div class="focus-row">
+            <button id="focus-near" class="button ghost" type="button">− Focus</button>
+            <button id="autofocus" class="button secondary" type="button">Autofocus</button>
+            <button id="focus-far" class="button ghost" type="button">Focus +</button>
+          </div>
+          <div class="button-row">
+            <button id="focus-closest" class="button secondary" type="button">Closest</button>
+            <button id="focus-furthest" class="button secondary" type="button">Furthest</button>
+          </div>
+          <p class="microcopy">Some changes briefly pause and resume the USB preview because the command-line camera driver allows one active camera session at a time.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-heading"><div><h3>Exposure</h3><p>Only settings reported by the camera are shown.</p></div></div>
+          <div id="primary-controls" class="control-grid primary-grid"></div>
+          <details class="more-controls">
+            <summary>More camera controls</summary>
+            <div id="secondary-controls" class="control-grid"></div>
+          </details>
+        </article>
+
+        <article class="card capture-card">
+          <div class="card-heading"><div><h3>Capture</h3><p>Card-only is safest. Backup mode keeps the original on the SD card.</p></div></div>
+          <label class="field full-field">
+            <span>Save destination</span>
+            <select id="capture-mode">
+              <option value="card">SD card only</option>
+              <option value="backup">SD card + copy on Pi</option>
+            </select>
+          </label>
+          <button id="capture" class="button primary hero-button" type="button">Take Photo</button>
+        </article>
+
+        <article class="card bulb-card">
+          <div class="card-heading">
+            <div><h3>Movie recording</h3><p>Set the physical camera dial to Movie mode. Video and sound are saved directly on the camera's SD card.</p></div>
+            <span id="movie-clock" class="mono timer-readout">0:00</span>
+          </div>
+          <button id="movie-toggle" class="button danger full-width" type="button">Start Recording</button>
+          <label class="field full-field"><span>Focus pull speed</span>
+            <select id="pull-speed">
+              <option value="fast">Fast</option>
+              <option value="pull">Slow</option>
+            </select>
+          </label>
+          <div class="button-row">
+            <button id="pull-near" class="button secondary" type="button" disabled>Pull closer</button>
+            <button id="pull-far" class="button secondary" type="button" disabled>Pull farther</button>
+          </div>
+          <p id="pull-note" class="microcopy" role="status">Start Live View to rehearse or tap during recording.</p>
+          <p id="movie-status" class="micro-status" aria-live="polite">Ready. USB preview pauses during recording.</p>
+        </article>
+
+        <article class="card bulb-card">
+          <div class="card-heading">
+            <div>
+              <h3>Bulb</h3>
+              <p>For the EOS 60D, put the physical dial on <strong>B</strong>. CameraLink now uses a true held <strong>Press Full → Release Full</strong> USB sequence. Use manual focus and a tripod.</p>
+            </div>
+            <span id="bulb-clock" class="mono timer-readout">0.0s</span>
+          </div>
+          <label class="field full-field bulb-method-field">
+            <span>USB compatibility method</span>
+            <select id="bulb-strategy">
+              <option value="auto">EOS 60D default — Press Full / Release Full</option>
+              <option value="press_full">Force Press Full / Release Full</option>
+              <option value="immediate">Compatibility — Immediate / None</option>
+            </select>
+          </label>
+          <button id="bulb-hold" class="hold-button" type="button">
+            <span class="hold-main">Press & hold</span><span class="hold-sub">Release to close shutter</span>
+          </button>
+          <div class="timer-controls">
+            <label class="field"><span>Timed exposure</span><div class="input-with-unit"><input id="bulb-seconds" type="number" min="0.5" max="86400" step="0.5" value="30"><b>sec</b></div></label>
+            <button id="bulb-timed" class="button secondary" type="button">Start Timer</button>
+            <button id="bulb-stop" class="button danger" type="button">Stop Now</button>
+          </div>
+          <div id="bulb-method" class="micro-status">Control method: not tested yet</div>
+          <div class="safety-note"><strong>Fail-safe:</strong> hold mode automatically stops at the configured maximum even if the phone disconnects.</div>
+        </article>
+      </section>
+
+      <section class="view" data-view="presets" aria-labelledby="presets-title">
+        <div class="section-heading">
+          <div><div class="eyebrow">REUSABLE SETUPS</div><h2 id="presets-title">Presets</h2></div>
+          <button id="save-preset" class="button secondary compact" type="button">Save Current</button>
+        </div>
+
+        <article class="card ai-card">
+          <div class="card-heading">
+            <div><h3>External AI Shot Assistant</h3><p>Copy the prompt and share the Canon photo or Movie mode preview frame with ChatGPT. Paste its JSON below.</p></div>
+            <span class="mode-badge">No API key</span>
+          </div>
+          <label class="field full-field"><span>How should it look?</span>
+            <input id="ai-goal" placeholder="Warm skin tones, soft background, 24 fps">
+          </label>
+          <div class="button-row ai-top-actions">
+            <button id="ai-copy-prompt" class="button secondary" type="button">Copy Prompt + Capture Reference</button>
+            <button id="ai-show-prompt" class="button ghost" type="button">Show Prompt</button>
+          </div>
+          <div id="ai-reference-actions" class="ai-reference-actions" hidden>
+            <button id="ai-copy-image" class="button primary full-width" type="button">Share / Open Reference Image</button>
+            <div id="ai-reference-status" class="micro-status">Reference image not prepared yet.</div>
+          </div>
+          <details id="ai-prompt-details" class="more-controls">
+            <summary>Prompt preview</summary>
+            <textarea id="ai-prompt" class="code-area" rows="12" readonly placeholder="Generate the prompt first."></textarea>
+          </details>
+          <label class="field full-field ai-response-field">
+            <span>Paste the AI's JSON response</span>
+            <textarea id="ai-response" class="code-area" rows="10" spellcheck="false" placeholder='{"mode_dial":"M","settings":{"iso":"100","aperture":"8","shutterspeed":"1/200"},"reasoning_summary":"…","warnings":[]}'></textarea>
+          </label>
+          <button id="ai-apply" class="button primary full-width" type="button">Validate & Apply Settings</button>
+          <div id="ai-result" class="result-panel" hidden></div>
+        </article>
+
+        <div class="notice"><strong>Starting points, not magic.</strong> Scene brightness, lens limits, focal length and motion still matter. Each built-in preset says which physical mode to use.</div>
+        <div id="preset-grid" class="preset-grid"></div>
+      </section>
+
+      <section class="view" data-view="sequences" aria-labelledby="sequences-title">
+        <div class="section-heading"><div><div class="eyebrow">AUTOMATION & COMPOSITES</div><h2 id="sequences-title">Sequences</h2></div></div>
+
+        <article class="card double-card">
+          <div class="card-heading">
+            <div><h3>Double Exposure</h3><p>The 60D has no dedicated in-camera multiple-exposure mode. CameraLink safely captures two originals, keeps both on the SD card, downloads copies, and creates a new composite on the Pi.</p></div>
+            <span id="double-status" class="mono">Ready</span>
+          </div>
+          <div id="double-preview-shell" class="double-preview-shell" hidden>
+            <div class="double-preview-frame">
+              <img id="double-live-frame" alt="Live camera alignment preview">
+              <img id="double-overlay-frame" alt="First double-exposure frame overlay">
+              <div class="live-badge">ALIGN</div>
+            </div>
+            <label class="field full-field overlay-opacity-field">
+              <span>First-frame overlay opacity <b id="overlay-opacity-value">42%</b></span>
+              <input id="overlay-opacity" type="range" min="10" max="90" step="1" value="42">
+            </label>
+            <p class="microcopy">Move the camera or subject until the first frame lines up with the live preview. The overlay is removed automatically after frame two.</p>
+          </div>
+          <label class="field full-field">
+            <span>Blend style</span>
+            <select id="double-mode">
+              <option value="screen">Screen — classic bright double exposure</option>
+              <option value="average">Average — balanced 50/50 blend</option>
+              <option value="lighten">Lighten — keep brighter pixels</option>
+              <option value="darken">Darken — keep darker pixels</option>
+              <option value="additive">Additive — film-like exposure addition</option>
+            </select>
+          </label>
+          <div class="double-steps">
+            <button id="double-first" class="button secondary" type="button"><b>1</b><span>Capture first frame</span></button>
+            <button id="double-second" class="button primary" type="button" disabled><b>2</b><span>Capture second & blend</span></button>
+          </div>
+          <div class="button-row"><button id="double-cancel" class="button ghost" type="button" disabled>Cancel workflow</button></div>
+          <div id="double-result" class="result-panel" hidden></div>
+        </article>
+
+        <article class="card">
+          <div class="card-heading"><div><h3>Intervalometer</h3><p>Capture a fixed number of photos at a fixed interval.</p></div><span id="interval-progress" class="mono">Idle</span></div>
+          <div class="control-grid three-up">
+            <label class="field"><span>Interval</span><div class="input-with-unit"><input id="interval-seconds" type="number" min="1" step="1" value="10"><b>sec</b></div></label>
+            <label class="field"><span>Shots</span><input id="interval-shots" type="number" min="1" max="10000" step="1" value="30"></label>
+            <label class="field"><span>Start delay</span><div class="input-with-unit"><input id="interval-delay" type="number" min="0" step="1" value="0"><b>sec</b></div></label>
+          </div>
+          <label class="toggle-row"><input id="interval-backup" type="checkbox"><span>Also save copies on the Pi (originals remain on SD)</span></label>
+          <div class="button-row"><button id="interval-start" class="button primary" type="button">Start Sequence</button><button id="interval-stop" class="button danger" type="button">Stop</button></div>
+        </article>
+
+        <article class="card">
+          <div class="card-heading"><div><h3>Pi Backups & Composites</h3><p>Only files copied or generated on the Pi appear here. Camera SD files are never deleted.</p></div><button id="refresh-gallery" class="button ghost compact" type="button">Refresh</button></div>
+          <div id="gallery" class="gallery empty-state">No Pi backups yet.</div>
+        </article>
+      </section>
+
+      <section class="view" data-view="system" aria-labelledby="system-title">
+        <div class="section-heading"><div><div class="eyebrow">TOOLS & DIAGNOSTICS</div><h2 id="system-title">System</h2></div></div>
+        <article class="card">
+          <div class="card-heading"><div><h3>Camera USB recovery</h3><p>Stops CameraLink jobs and automatically closes stale gphoto2 or Raspberry Pi desktop camera processes that may be holding the USB connection.</p></div></div>
+          <div class="button-stack">
+            <button id="recover-camera" class="button primary full-width" type="button">Fix Busy Camera Connection</button>
+            <button id="release-camera" class="button secondary full-width" type="button">Release Camera Safely</button>
+          </div>
+        </article>
+        <article class="card danger-card">
+          <div class="card-heading"><div><h3>Power</h3><p>Cleanly shuts down Linux and releases the camera. After tapping, wait at least 30 seconds before turning off the battery pack.</p></div></div>
+          <button id="poweroff-pi" class="button danger full-width" type="button">Power Off Raspberry Pi</button>
+        </article>
+        <article class="card">
+          <div class="card-heading"><div><h3>Diagnostics</h3><p>Includes exact Bulb action paths and choices reported by this camera.</p></div><button id="run-diagnostics" class="button secondary compact" type="button">Run</button></div>
+          <pre id="diagnostics" class="diagnostics">No diagnostic report yet.</pre>
+        </article>
+        <article class="card">
+          <div class="card-heading"><div><h3>Advanced configuration</h3><p>Read every path exposed by gphoto2 and edit ordinary settings. Safety-critical action paths are view-only.</p></div></div>
+          <label class="field full-field"><span>Search paths</span><input id="config-search" type="search" placeholder="iso, focus, picturestyle…"></label>
+          <select id="config-path" class="path-select" size="7" aria-label="Advanced camera configuration paths"></select>
+          <div id="advanced-editor" class="advanced-editor empty-state">Choose a configuration path.</div>
+        </article>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-button active" data-target="camera" type="button"><span>◫</span>Camera</button>
+      <button class="nav-button" data-target="presets" type="button"><span>◇</span>Presets</button>
+      <button class="nav-button" data-target="sequences" type="button"><span>↻</span>Sequences</button>
+      <button class="nav-button" data-target="system" type="button"><span>⋯</span>System</button>
+    </nav>
+  </div>
+
+  <dialog id="preset-dialog">
+    <form method="dialog" id="preset-form" class="dialog-card">
+      <div class="card-heading"><div><h3>Save current setup</h3><p>Stores the camera values currently visible in CameraLink.</p></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <label class="field full-field"><span>Name</span><input id="preset-name" maxlength="60" required></label>
+      <label class="field full-field"><span>Description</span><textarea id="preset-description" rows="3" maxlength="280"></textarea></label>
+      <label class="field full-field"><span>Required physical mode</span><input id="preset-mode" value="M" maxlength="20"></label>
+      <button class="button primary full-width" value="save" type="submit">Save Preset</button>
+    </form>
+  </dialog>
+
+  <dialog id="pin-dialog">
+    <form id="pin-form" class="dialog-card">
+      <div><h3>CameraLink PIN</h3><p>Enter the local control PIN.</p></div>
+      <label class="field full-field"><span>PIN</span><input id="pin-input" inputmode="numeric" autocomplete="one-time-code"></label>
+      <button class="button primary full-width" type="submit">Unlock</button>
+    </form>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="/static/app.js?v=1.7.4" defer></script>
+</body>
+</html>

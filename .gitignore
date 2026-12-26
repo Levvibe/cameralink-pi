@@ -1,0 +1,15 @@
+# Local configuration and camera output
+.env
+.env.*
+!.env.example
+/captures/
+/data/
+*.pem
+*.key
+
+# Python and development
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.zip

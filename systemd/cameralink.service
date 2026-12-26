@@ -1,0 +1,22 @@
+[Unit]
+Description=CameraLink Pi Canon remote controller
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__ROOT__
+EnvironmentFile=-__ROOT__/.env
+ExecStart=__ROOT__/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+KillSignal=SIGINT
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=__ROOT__/data __ROOT__/captures
+
+[Install]
+WantedBy=multi-user.target
